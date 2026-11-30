@@ -243,9 +243,26 @@ function qaSelectedSite(){
  const sites=qaSites();
  return sites.find(site=>site.id===qaSiteId)||sites[0];
 }
+function qaDungeonEntrance(){
+ const entrance=dungeonProps().find(p=>p.kind==='dungeonentrance'&&p.id==='dungeon_entrance');
+ return entrance?{...entrance,level:1}:null;
+}
+function qaBackupControls(){
+ const unlocked=qaBackupPlayer===player&&qaBackupConfirmed;
+ return `<p class="panel-text">Usa una partida de prueba. Los cambios de QA pueden guardarse automáticamente.</p>
+ <div class="panel-actions"><button type="button" data-qa-act="backup">EXPORTAR RESPALDO</button></div>
+ <p class="panel-text"><label><input type="checkbox" id="qa-backup-confirm" ${qaBackupPlayer!==player?'disabled':''} ${unlocked?'checked':''}> Confirmo que guardé el respaldo de esta partida</label></p>`;
+}
 function qaPanel(){
  const groups=`<p class="panel-text"><label>Destinos <select id="qa-group">${Object.entries(QA_DESTINATION_GROUPS).map(([id,label])=>
   `<option value="${id}" ${qaDestinationGroup===id?'selected':''}>${label}</option>`).join('')}</select></label></p>`;
+ if(qaDestinationGroup==='entrances'){
+  const available=qaDungeonEntrance()&&qaBackupPlayer===player&&qaBackupConfirmed;
+  return `${groups}${qaBackupControls()}
+   <p class="panel-text"><strong>Galería Silenciosa · Viuda de Carbón</strong><br>Estrato 1 · Llegada junto a la entrada. Desde allí, explora la galería siguiendo sus accesos normales.</p>
+   <p class="panel-text" role="status">${qaMessage}</p>
+   <div class="panel-actions"><button type="button" data-qa-act="travel" ${available?'':'disabled'}>IR A LA ENTRADA</button><button type="button" data-a="resume">VOLVER</button></div>`;
+ }
  if(qaDestinationGroup!=='sites'){
   const encounters=ENCOUNTER_CATALOG.filter(entry=>entry.rank===qaDestinationGroup);
   const list=encounters.map(entry=>`<li>Estrato ${entry.layer} · ${entry.name} · ${entry.status==='implemented'?'Implementado, llegada QA sin validar':'Pendiente'}</li>`).join('');
@@ -257,9 +274,7 @@ function qaPanel(){
  const remaining=state?.refillAt==null?null:Math.max(0,Math.ceil(state.refillAt-activePlaySeconds));
  const contents=state?.items===null||!state?'Sin generar':state.items.map(it=>ITEMS[it.id].name+' ×'+it.n+(it.unique?' (único)':'')).join(', ')||'Vacío';
  const danger={safe:'Seguro',occupied:'Ocupado',ambush:'Emboscada'};
- return `${groups}<p class="panel-text">Usa una partida de prueba. Los cambios de QA pueden guardarse automáticamente.</p>
- <div class="panel-actions"><button type="button" data-qa-act="backup">EXPORTAR RESPALDO</button></div>
- <p class="panel-text"><label><input type="checkbox" id="qa-backup-confirm" ${qaBackupPlayer!==player?'disabled':''} ${unlocked?'checked':''}> Confirmo que guardé el respaldo de esta partida</label></p>
+ return `${groups}${qaBackupControls()}
  <p class="panel-text"><label>Estrato <select id="qa-layer">${Array.from({length:6},(_,i)=>`<option value="${i+1}" ${qaLayer===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label></p>
  <p class="panel-text"><label>Lugar <select id="qa-site" ${site?'':'disabled'}>${qaSites().map(p=>`<option value="${p.id}" ${site.id===p.id?'selected':''}>${SITE_VISUAL_NAMES[siteVisualType(p)]}</option>`).join('')}</select></label></p>
  ${site?`<dl class="panel-text"><dt>Identificador</dt><dd>${site.id}</dd><dt>Peligro</dt><dd>${danger[site.danger]}</dd>
@@ -288,7 +303,8 @@ function qaLanding(site){
  return null;
 }
 function handleQA(action){
- if(!ruinsQA||modalType!=='qa'||qaDestinationGroup!=='sites')return;
+ if(!ruinsQA||modalType!=='qa'||!['sites','entrances'].includes(qaDestinationGroup))return;
+ if(qaDestinationGroup==='entrances'&&!['backup','travel'].includes(action))return;
  qaMessage='';
  if(action==='backup'){
   exportGame();qaBackupPlayer=player;qaBackupConfirmed=false;
@@ -300,7 +316,7 @@ function handleQA(action){
   if(found){qaLayer=found.level;qaSiteId=found.id;}
   qaMessage=found?'Emboscada seleccionada. El traslado requiere un respaldo confirmado.':'Esta semilla no tiene lugares con emboscada.';
  }else if(qaBackupPlayer===player&&qaBackupConfirmed){
-  const site=qaSelectedSite();
+  const site=qaDestinationGroup==='entrances'?qaDungeonEntrance():qaSelectedSite();
   if(!site)return;
   if(action==='travel'){
    if(drawing||blueprint.size){qaMessage='Termina o cancela el plano antes de trasladarte.';}
@@ -329,10 +345,9 @@ function hookQA(body){
   if(!Object.hasOwn(QA_DESTINATION_GROUPS,e.target.value))return;
   qaDestinationGroup=e.target.value;qaMessage='';showModal('qa');
  });
- if(qaDestinationGroup!=='sites')return;
- body.querySelector('#qa-layer').addEventListener('change',e=>{qaLayer=Number(e.target.value);qaSiteId='';qaMessage='';showModal('qa');});
- body.querySelector('#qa-site').addEventListener('change',e=>{qaSiteId=e.target.value;qaMessage='';showModal('qa');});
- body.querySelector('#qa-backup-confirm').addEventListener('change',e=>{qaBackupConfirmed=e.target.checked&&qaBackupPlayer===player;showModal('qa');});
+ body.querySelector('#qa-layer')?.addEventListener('change',e=>{qaLayer=Number(e.target.value);qaSiteId='';qaMessage='';showModal('qa');});
+ body.querySelector('#qa-site')?.addEventListener('change',e=>{qaSiteId=e.target.value;qaMessage='';showModal('qa');});
+ body.querySelector('#qa-backup-confirm')?.addEventListener('change',e=>{qaBackupConfirmed=e.target.checked&&qaBackupPlayer===player;showModal('qa');});
  body.querySelectorAll('[data-qa-act]').forEach(b=>b.addEventListener('click',()=>handleQA(b.dataset.qaAct)));
 }
 function explorationSites(l){
