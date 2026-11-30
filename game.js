@@ -1679,7 +1679,7 @@ function drawBattleFrame39(ts){if(!bossBattle)return;const c=$('battle-scene');i
  const bg=battleBackground39;if(bg.complete&&bg.naturalWidth){g.drawImage(bg,0,0,w,h);}else{g.fillStyle='#31304a';g.fillRect(0,0,w,h);}
  const b=bossBattle,sec=ts*.001,anim=b.anim&&b.anim.until>ts?b.anim:null;
  if(b.anim&&!anim)b.anim=null;
- const bossHit=anim?.who==='hero'&&anim.until-ts<440,heroHit=anim?.who==='boss'&&anim.until-ts<440;
+ const bossHit=anim?.who==='hero'&&anim.until-ts<440,heroHit=anim?.who==='boss'&&830-(anim.until-ts)>=650;
  const heroLunge=anim?.who==='hero'&&['normal','charged','special'].includes(anim.kind)?Math.sin(Math.PI*clamp(1-(anim.until-ts)/760,0,1))*125:0;
  const bossLunge=anim?.who==='boss'?Math.sin(Math.PI*clamp(1-(anim.until-ts)/830,0,1))*68:0;
  const py=252+Math.sin(sec*2.4)*2,px=220+heroLunge;
@@ -1699,7 +1699,7 @@ function drawBattleFrame39(ts){if(!bossBattle)return;const c=$('battle-scene');i
  // Viuda V2 opcional: conservar el render anterior si faltan los PNG.
  const widowKind=anim?.who==='boss'?(anim.kind==='seda'?'telarana':'mordida'):'idle';
  const widowElapsed=anim?.who==='boss'?830-(anim.until-ts):ts;
- const widowSpritesDrawn=!!window.FraguaWidowV2?.draw(g,{kind:widowKind,elapsedMs:widowElapsed,centerX:sx,baselineY:sy+35,width:420,height:340,hit:bossHit});
+ const widowSpritesDrawn=!!window.FraguaWidowV2?.draw(g,{kind:widowKind,elapsedMs:widowElapsed,centerX:sx,baselineY:sy+35});
  if(!widowSpritesDrawn){
  // Sprite de ocho patas articuladas, abdomen, cabeza, colmillos y ojos; cada parte se anima.
  for(let side of [-1,1])for(let i=0;i<4;i++){
@@ -1751,7 +1751,8 @@ function drawBattleFrame39(ts){if(!bossBattle)return;const c=$('battle-scene');i
  if(bossHit){g.strokeStyle='#ffe0a3';g.lineWidth=9;g.beginPath();g.moveTo(sx-120,sy-123);g.lineTo(sx-17,sy+12);g.stroke();}
  if(anim?.who==='hero'&&anim.kind==='special'){g.strokeStyle='#77e2f0';g.lineWidth=7;g.strokeRect(sx-135,sy-128,270,210);}
  if(anim?.who==='hero'&&anim.kind==='charged'){g.strokeStyle='#ffd68a';g.lineWidth=13;g.beginPath();g.arc(sx,sy-24,125,Math.PI*.7,Math.PI*1.65);g.stroke();}
- if(anim?.who==='boss'&&anim.kind==='seda'&&(!widowSpritesDrawn||widowElapsed>=525)){g.strokeStyle='#d9d2eb';g.lineWidth=4;for(let i=0;i<4;i++){g.beginPath();g.moveTo(sx-80,sy+i*17);g.lineTo(px+35,py-64+i*10);g.stroke();}}
+ if(anim?.who==='boss'&&anim.kind==='seda'&&widowSpritesDrawn)window.FraguaWidowV2.drawSilk(g,{elapsedMs:widowElapsed,centerX:sx,baselineY:sy+35,targetX:px+35,targetY:py-49});
+ if(anim?.who==='boss'&&anim.kind==='seda'&&!widowSpritesDrawn){g.strokeStyle='#d9d2eb';g.lineWidth=4;for(let i=0;i<4;i++){g.beginPath();g.moveTo(sx-80,sy+i*17);g.lineTo(px+35,py-64+i*10);g.stroke();}}
  if(b.entangled){g.strokeStyle='#ddd7e6';g.lineWidth=4;for(let i=0;i<4;i++){g.beginPath();g.moveTo(px-24,py-76+i*14);g.lineTo(px+59,py-108+i*17);g.stroke();}}
  if(anim?.kind==='defend'){g.strokeStyle='#85d6dc';g.lineWidth=9;g.beginPath();g.arc(px+30,py-48,81,0,Math.PI*2);g.stroke();}
  drawBattleFloats39(g,ts,w,h);

@@ -1,11 +1,59 @@
-/* Viuda de Carbón V2: animaciones visuales, sin alterar combates o partidas. */
+/* Viuda de Carbón V2. Las secuencias son solo visuales. */
 (()=>{'use strict';
-const path='./assets/bosses/';
-const data={idle:{frames:6,cols:3,durations:[120,120,120,120,120,120],loop:true},mordida:{frames:7,cols:4,durations:[110,130,150,180,100,90,70]},telarana:{frames:8,cols:4,durations:[130,150,160,180,100,50,30,30]}};
-const imgs={};
-for(const [kind,cfg] of Object.entries(data)){const img=new Image();img.src=path+'viuda_'+kind+'_spritesheet.png';imgs[kind]=img;cfg.total=cfg.durations.reduce((a,b)=>a+b,0);}
-function ready(k){return !!(imgs[k]?.complete&&imgs[k].naturalWidth);}
-function index(k,elapsed){const d=data[k];if(!d)return 0;const t=d.loop?Math.max(0,elapsed)%d.total:Math.min(Math.max(0,elapsed),d.total-1);let sum=0;for(let i=0;i<d.frames;i++){sum+=d.durations[i];if(t<sum)return i;}return d.frames-1;}
-function draw(g,{kind='idle',elapsedMs=0,centerX,baselineY,width=420,height=340,hit=false}={}){if(!ready(kind))return false;const cfg=data[kind],img=imgs[kind],frame=index(kind,elapsedMs);const cw=img.naturalWidth/cfg.cols,ch=img.naturalHeight/Math.ceil(cfg.frames/cfg.cols);const x=Math.round(centerX-width/2),y=Math.round(baselineY-height*.74);g.save();g.imageSmoothingEnabled=false;g.drawImage(img,(frame%cfg.cols)*cw,Math.floor(frame/cfg.cols)*ch,cw,ch,x,y,width,height);g.restore();return true;}
-window.FraguaWidowV2={draw,status:()=>Object.fromEntries(Object.keys(data).map(k=>[k,{loaded:ready(k),frames:data[k].frames,src:imgs[k].src}])),frameAt:index};
+const CELL=256;
+const SIZE=328;
+const GROUND=224;
+const SILK_RELEASE=550;
+const IMPACT=650;
+const data={
+ idle:{frames:6,cols:3,durations:[120,120,120,120,120,120],loop:true},
+ mordida:{frames:7,cols:4,durations:[125,140,155,230,65,60,55]},
+ telarana:{frames:8,cols:4,durations:[120,135,145,150,100,65,60,55]}
+};
+const images={};
+for(const [kind,cfg] of Object.entries(data)){
+ const img=new Image();
+ img.src='./assets/bosses/viuda_'+kind+'_spritesheet.png';
+ images[kind]=img;
+ cfg.total=cfg.durations.reduce((sum,ms)=>sum+ms,0);
+}
+function ready(kind){
+ const img=images[kind],cfg=data[kind];
+ return !!(img?.complete&&img.naturalWidth===CELL*cfg.cols&&img.naturalHeight===CELL*Math.ceil(cfg.frames/cfg.cols));
+}
+function frameAt(kind,elapsed){
+ const cfg=data[kind];
+ if(!cfg)return 0;
+ const time=Math.max(0,elapsed);
+ let remaining=cfg.loop?time%cfg.total:Math.min(time,cfg.total-1);
+ for(let frame=0;frame<cfg.frames;frame++){
+  remaining-=cfg.durations[frame];
+  if(remaining<0)return frame;
+ }
+ return cfg.frames-1;
+}
+function draw(g,{kind='idle',elapsedMs=0,centerX,baselineY}={}){
+ if(!ready(kind))return false;
+ const frame=frameAt(kind,elapsedMs),{cols}=data[kind];
+ const x=Math.round(centerX-SIZE/2),y=Math.round(baselineY-SIZE*GROUND/CELL);
+ g.save();g.imageSmoothingEnabled=false;
+ g.drawImage(images[kind],(frame%cols)*CELL,Math.floor(frame/cols)*CELL,CELL,CELL,x,y,SIZE,SIZE);
+ g.restore();return true;
+}
+function drawSilk(g,{elapsedMs,centerX,baselineY,targetX,targetY}){
+ if(elapsedMs<SILK_RELEASE||elapsedMs>=IMPACT+65)return;
+ const progress=Math.min(1,(elapsedMs-SILK_RELEASE)/(IMPACT-SILK_RELEASE));
+ const mouthX=centerX-SIZE*.16,mouthY=baselineY-SIZE*.32;
+ const x=mouthX+(targetX-mouthX)*progress,y=mouthY+(targetY-mouthY)*progress;
+ const spread=4+progress*13;
+ g.save();g.strokeStyle='#eee4f3';g.lineWidth=3;
+ for(const offset of [-spread,0,spread]){
+  g.beginPath();g.moveTo(x+26,y-offset*.4);g.lineTo(x,y+offset);g.stroke();
+ }
+ g.restore();
+}
+window.FraguaWidowV2={
+ draw,drawSilk,frameAt,
+ status:()=>Object.fromEntries(Object.keys(data).map(kind=>[kind,{loaded:ready(kind),frames:data[kind].frames,src:images[kind].src}]))
+};
 })();
