@@ -247,6 +247,17 @@ function qaDungeonEntrance(){
  const entrance=dungeonProps().find(p=>p.kind==='dungeonentrance'&&p.id==='dungeon_entrance');
  return entrance?{...entrance,level:1}:null;
 }
+function qaWidowChamber(){
+ const boss=dungeonProps().find(p=>p.kind==='dungeonboss'&&p.id==='boss_widow');
+ if(boss)return {...boss,level:1,room:'nido'};
+ const room=DUNGEON_ROOMS.find(r=>r.id==='nido');
+ return room?{...dungeonPoint(Math.floor((room.x0+room.x1)/2)+.5,.5),level:1,room:room.id}:null;
+}
+function qaTravelTarget(){
+ if(qaDestinationGroup==='entrances')return qaDungeonEntrance();
+ if(qaDestinationGroup==='miniboss')return qaWidowChamber();
+ return qaSelectedSite();
+}
 function qaBackupControls(){
  const unlocked=qaBackupPlayer===player&&qaBackupConfirmed;
  return `<p class="panel-text">Usa una partida de prueba. Los cambios de QA pueden guardarse automáticamente.</p>
@@ -256,12 +267,13 @@ function qaBackupControls(){
 function qaPanel(){
  const groups=`<p class="panel-text"><label>Destinos <select id="qa-group">${Object.entries(QA_DESTINATION_GROUPS).map(([id,label])=>
   `<option value="${id}" ${qaDestinationGroup===id?'selected':''}>${label}</option>`).join('')}</select></label></p>`;
- if(qaDestinationGroup==='entrances'){
-  const available=qaDungeonEntrance()&&qaBackupPlayer===player&&qaBackupConfirmed;
+ if(['entrances','miniboss'].includes(qaDestinationGroup)){
+  const chamber=qaDestinationGroup==='miniboss';
+  const available=qaTravelTarget()&&qaBackupPlayer===player&&qaBackupConfirmed;
   return `${groups}${qaBackupControls()}
-   <p class="panel-text"><strong>Galería Silenciosa · Viuda de Carbón</strong><br>Estrato 1 · Llegada junto a la entrada. Desde allí, explora la galería siguiendo sus accesos normales.</p>
+   <p class="panel-text"><strong>${chamber?'Cámara de la Viuda de Carbón':'Galería Silenciosa · Viuda de Carbón'}</strong><br>Estrato 1 · ${chamber?'Llegada dentro del nido. Para iniciar el combate con Mano siguen haciendo falta los sellos y la espada.':'Llegada junto a la entrada. Desde allí, explora la galería siguiendo sus accesos normales.'}</p>
    <p class="panel-text" role="status">${qaMessage}</p>
-   <div class="panel-actions"><button type="button" data-qa-act="travel" ${available?'':'disabled'}>IR A LA ENTRADA</button><button type="button" data-a="resume">VOLVER</button></div>`;
+   <div class="panel-actions"><button type="button" data-qa-act="travel" ${available?'':'disabled'}>${chamber?'IR A LA CÁMARA':'IR A LA ENTRADA'}</button><button type="button" data-a="resume">VOLVER</button></div>`;
  }
  if(qaDestinationGroup!=='sites'){
   const encounters=ENCOUNTER_CATALOG.filter(entry=>entry.rank===qaDestinationGroup);
@@ -294,6 +306,7 @@ function qaLanding(site){
  const offsets=[[0,1],[1,0],[0,-1],[-1,0],[0,2],[2,0],[0,-2],[-2,0],[1,1],[-1,1],[1,-1],[-1,-1]];
  for(const [dx,dy] of offsets){
   const x=site.x+dx,y=site.y+dy;
+  if(site.room){const local=dungeonLocal(x,y);if(dungeonRoom(local.x,local.y)?.id!==site.room)continue;}
   if(!inWorld(x,y)||!canMove(x,y,site.level)||!canMove(site.x+dx/2,site.y+dy/2,site.level))continue;
   if(site.level>=5&&hashInt(Math.floor(x),Math.floor(y),12)>.985)continue;
   if(structureAt(x,y,site.level)||props.some(p=>distance(x,y,p.x,p.y)<.7)||webAt(x,y,site.level))continue;
@@ -303,8 +316,8 @@ function qaLanding(site){
  return null;
 }
 function handleQA(action){
- if(!ruinsQA||modalType!=='qa'||!['sites','entrances'].includes(qaDestinationGroup))return;
- if(qaDestinationGroup==='entrances'&&!['backup','travel'].includes(action))return;
+ if(!ruinsQA||modalType!=='qa'||!['sites','entrances','miniboss'].includes(qaDestinationGroup))return;
+ if(qaDestinationGroup!=='sites'&&!['backup','travel'].includes(action))return;
  qaMessage='';
  if(action==='backup'){
   exportGame();qaBackupPlayer=player;qaBackupConfirmed=false;
@@ -316,7 +329,7 @@ function handleQA(action){
   if(found){qaLayer=found.level;qaSiteId=found.id;}
   qaMessage=found?'Emboscada seleccionada. El traslado requiere un respaldo confirmado.':'Esta semilla no tiene lugares con emboscada.';
  }else if(qaBackupPlayer===player&&qaBackupConfirmed){
-  const site=qaDestinationGroup==='entrances'?qaDungeonEntrance():qaSelectedSite();
+  const site=qaTravelTarget();
   if(!site)return;
   if(action==='travel'){
    if(drawing||blueprint.size){qaMessage='Termina o cancela el plano antes de trasladarte.';}
