@@ -2779,8 +2779,19 @@ function setupMapControls(){document.querySelectorAll('[data-m]').forEach(btn=>b
  const c=$('exploration-map');let drag=null;c.addEventListener('pointerdown',e=>{e.preventDefault();c.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};});c.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const rect=c.getBoundingClientRect(),sx=c.width/rect.width,sy=c.height/rect.height;mapView.x-=(e.clientX-drag.x)*sx/mapView.zoom;mapView.y-=(e.clientY-drag.y)*sy/mapView.zoom;drag.x=e.clientX;drag.y=e.clientY;drawMap();});['pointerup','pointercancel'].forEach(t=>c.addEventListener(t,()=>drag=null));}
 
 
-// Low-resolution pixel-constructed miners. Drawn at 24 × 32 logical pixels, then scaled NEAREST-NEIGHBOR.
-const sprites={};
+// Poses de Aseprite sobre la misma cuadrícula lógica del personaje anterior.
+const sprites={},PLAYER_SPRITE_WIDTH=24,PLAYER_SPRITE_HEIGHT=32,PLAYER_SPRITE_FRAMES=2;
+const PLAYER_SPRITE_FACES=['down','left','right','up'];
+const PLAYER_SPRITE_FILES={male:'./assets/player/enano.png',female:'./assets/player/enana.png'};
+function drawStarterPick(p,face){
+ const dot=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};
+ // Tiny pick silhouette in leading hand, not an emoji: pick head and oak handle.
+ if(face==='down'||face==='right'){
+   dot(21,12,2,14,'#8c6848');dot(19,10,5,2,'#9eb4ae');dot(16,11,7,2,'#b3c8bb');dot(18,13,2,3,'#7b9797');
+ }else if(face==='left'){
+   dot(1,12,2,14,'#8c6848');dot(0,10,5,2,'#9eb4ae');dot(1,12,5,2,'#b3c8bb');
+ }
+}
 function makeSprite(gender,face,frame){const c=document.createElement('canvas');c.width=24;c.height=32;let p=c.getContext('2d');p.imageSmoothingEnabled=false;
  const dot=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};const hair=gender==='female'?'#bd7245':'#935832';
  const leather='#a66b43',darkLeather='#5b3d37',shirt='#a55b3b',gold='#d6b16c',skin='#e7b17c',shadowSkin='#b97851',helmet='#c5a36d',topHelm='#8e684b';
@@ -2807,14 +2818,42 @@ function makeSprite(gender,face,frame){const c=document.createElement('canvas');
  }
  // Strapped mining pack visible only from back, hands at the sides in front-facing poses.
  dot(3,18,3,7,darkLeather);dot(18,18,3,7,darkLeather);dot(4,20,3,5,skin);dot(18,20,3,5,skin);
- // Tiny pick silhouette in leading hand, not an emoji: pick head and oak handle.
- if(face==='down'||face==='right'){
-   dot(21,12,2,14,'#8c6848');dot(19,10,5,2,'#9eb4ae');dot(16,11,7,2,'#b3c8bb');dot(18,13,2,3,'#7b9797');
- }else if(face==='left'){
-   dot(1,12,2,14,'#8c6848');dot(0,10,5,2,'#9eb4ae');dot(1,12,5,2,'#b3c8bb');
- }
+ drawStarterPick(p,face);
  return c;}
-for(const g of ['male','female'])for(const f of ['up','down','left','right'])for(let i=0;i<2;i++)sprites[g+'_'+f+'_'+i]=makeSprite(g,f,i);
+for(const g of Object.keys(PLAYER_SPRITE_FILES))for(const f of PLAYER_SPRITE_FACES)for(let i=0;i<PLAYER_SPRITE_FRAMES;i++)sprites[g+'_'+f+'_'+i]=makeSprite(g,f,i);
+function installPlayerSpriteSheet(gender,img){
+ const w=PLAYER_SPRITE_WIDTH,h=PLAYER_SPRITE_HEIGHT;
+ if(!Object.hasOwn(PLAYER_SPRITE_FILES,gender)||img.naturalWidth!==w*PLAYER_SPRITE_FRAMES||img.naturalHeight!==h*PLAYER_SPRITE_FACES.length)return false;
+ const frames={};
+ for(const [row,face] of PLAYER_SPRITE_FACES.entries())for(let i=0;i<PLAYER_SPRITE_FRAMES;i++){
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const p=c.getContext('2d');if(!p)return false;p.imageSmoothingEnabled=false;
+  p.drawImage(img,i*w,row*h,w,h,0,0,w,h);
+  drawStarterPick(p,face);
+  frames[gender+'_'+face+'_'+i]=c;
+ }
+ // Sustituir las ocho poses juntas; un archivo ausente o inválido conserva las anteriores.
+ Object.assign(sprites,frames);
+ return true;
+}
+function renderCharacterPortraits(){
+ for(const c of document.querySelectorAll('[data-player-portrait]')){
+  const sp=sprites[c.dataset.playerPortrait+'_down_0'],p=c.getContext('2d');
+  if(!sp||!p)continue;
+  p.imageSmoothingEnabled=false;p.clearRect(0,0,c.width,c.height);p.drawImage(sp,0,0);
+  c.hidden=false;c.parentElement.classList.add('has-sprite');
+ }
+}
+renderCharacterPortraits();
+for(const [gender,src] of Object.entries(PLAYER_SPRITE_FILES)){
+ const img=new Image();
+ img.onload=()=>{
+  if(!installPlayerSpriteSheet(gender,img))return;
+  renderCharacterPortraits();
+  if(modalType==='equip')renderEquipmentPreview();
+ };
+ img.src=src;
+}
 
 
 function pixRect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));}
