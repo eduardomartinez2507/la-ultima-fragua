@@ -822,9 +822,11 @@ function refreshFurnaceProgress(){if(modalType!=='furnace')return;
  }
 }
 
+const FIRE_ITEM_ART={antorcha:'./assets/items/antorcha-v2.png',hoguera:'./assets/items/hoguera-v2.png'};
 function itemArt(id,extra='item-art'){
  if(!ITEMS[id])return '';
- return `<img class="${extra}" src="./assets/items/${id}.png" alt="" aria-hidden="true" draggable="false" decoding="async">`;
+ const src=FIRE_ITEM_ART[id]||'./assets/items/'+id+'.png';
+ return `<img class="${extra}" src="${src}" alt="" aria-hidden="true" draggable="false" decoding="async">`;
 }
 function selectedDescription(it){if(!it)return '<span class="empty-item">Espacio vacío · selecciona un objeto</span>';
  const rune=it.rune||((it.id==='pick'||it.id==='sword')?runeIn(it.id):null);
@@ -2915,6 +2917,26 @@ function drawSiteDecoration(p,x,y,s){
  }
  return false;
 }
+// Atlas decorativos. No modifican luz, interacción ni estado del objeto.
+const FIRE_PROP_ATLASES={
+ torch:{src:'./assets/props/antorcha-v2.png',cell:32,frames:[7],size:.92,foot:.43,baseX:16,baseY:30},
+ fire:{src:'./assets/props/hoguera-v2.png',cell:48,frames:[4],size:1.04,foot:.33,baseX:24,baseY:46}
+};
+const firePropImages={};
+for(const [kind,spec] of Object.entries(FIRE_PROP_ATLASES)){
+ const img=new Image();img.src=spec.src;firePropImages[kind]=img;
+}
+function drawFirePropArt(kind,x,y,s){
+ const spec=FIRE_PROP_ATLASES[kind],img=firePropImages[kind];
+ if(!spec||!img?.complete||img.naturalHeight!==spec.cell)return false;
+ const frames=img.naturalWidth/spec.cell;
+ if(!spec.frames.includes(frames))return false;
+ const frame=Math.floor(blink*10)%frames,size=Math.max(1,Math.round(s*spec.size));
+ const dx=Math.round(x-size*spec.baseX/spec.cell),dy=Math.round(y+s*spec.foot-size*spec.baseY/spec.cell);
+ ctx.save();ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(img,frame*spec.cell,0,spec.cell,spec.cell,dx,dy,size,size);
+ ctx.restore();return true;
+}
 function drawProp(p,t){let a=worldToScreen(p.x,p.y),s=t*.84,x=Math.round(a.x),y=Math.round(a.y);const dark='#2b272d';
  if(p.siteType){
   if(!vis.has(Math.floor(p.x)+','+Math.floor(p.y))||structureAt(p.x,p.y))return;
@@ -2988,6 +3010,7 @@ function drawProp(p,t){let a=worldToScreen(p.x,p.y),s=t*.84,x=Math.round(a.x),y=
   pixRect(x-s*.11,y-s*.13,s*.24,s*.25,'#88bdc4');pixRect(x-s*.04,y-s*.08,s*.09,s*.1,'#d2eee4');return;
  }
  if(p.kind==='fire'){
+  if(drawFirePropArt('fire',x,y,s))return;
   const flick=Math.sin(blink*8)*2;pixRect(x-s*.44,y+s*.12,s*.9,s*.21,'#3e302a');pixRect(x-s*.29,y-s*.02,s*.6,s*.19,'#8b593c');pixRect(x-s*.2,y-s*.5+flick,s*.39,s*.58,'#d7693c');pixRect(x-s*.1,y-s*.35+flick,s*.22,s*.35,'#ffd078');pixRect(x-s*.02,y-s*.27+flick,s*.08,s*.16,'#fff1aa');return;
  }
  if(p.kind==='workbench'){
@@ -3178,6 +3201,7 @@ function drawProp(p,t){let a=worldToScreen(p.x,p.y),s=t*.84,x=Math.round(a.x),y=
   pixRect(x-s*.49,y+s*.18,s*.98,s*.04,'rgba(255,235,190,.12)');return;
  }
  if(p.kind==='torch'){
+  if(drawFirePropArt('torch',x,y,s))return;
   pixRect(x-s*.08,y-s*.03,s*.16,s*.46,'#78513c');pixRect(x-s*.16,y-s*.43,s*.34,s*.39,'#e5a456');
   pixRect(x-s*.05,y-s*.37,s*.12,s*.23,'#fff0b2');return;
  }
