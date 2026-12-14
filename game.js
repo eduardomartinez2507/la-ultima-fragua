@@ -2782,7 +2782,7 @@ function setupMapControls(){document.querySelectorAll('[data-m]').forEach(btn=>b
 // Poses de Aseprite sobre la misma cuadrícula lógica del personaje anterior.
 const sprites={},PLAYER_SPRITE_WIDTH=24,PLAYER_SPRITE_HEIGHT=32,PLAYER_SPRITE_FRAMES=2;
 const PLAYER_SPRITE_FACES=['down','left','right','up'];
-const PLAYER_SPRITE_FILES={male:'./assets/player/enano.png',female:'./assets/player/enana.png'};
+const PLAYER_SPRITE_FILES={male:'./assets/player/enano.png',female:'./assets/player/enana.png?v=2'};
 function drawStarterPick(p,face){
  const dot=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};
  // Tiny pick silhouette in leading hand, not an emoji: pick head and oak handle.

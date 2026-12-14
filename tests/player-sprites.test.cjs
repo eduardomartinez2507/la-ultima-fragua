@@ -13,6 +13,7 @@ assert.ok(start >= 0 && end > start, 'Expected the player sprite section');
 const faces = ['down', 'left', 'right', 'up'];
 const genders = ['male', 'female'];
 const paths = ['./assets/player/enano.png', './assets/player/enana.png'];
+const urls = [paths[0], paths[1] + '?v=2'];
 
 function setup(failOnCanvasNumber = -1) {
   const pending = [];
@@ -50,7 +51,7 @@ function setup(failOnCanvasNumber = -1) {
 
 test('each valid sheet swaps in eight poses; the other character and the old tool layer are preserved', () => {
   const { pending, portraits, repaintCount, sprite } = setup();
-  assert.deepEqual(pending.map(i => i.src), paths);
+  assert.deepEqual(pending.map(i => i.src), urls);
   const fallbacks = genders.map(g => faces.flatMap(f => [0, 1].map(i => sprite(g, f, i))));
   for (const g of genders) {
     const c = portraits[g];
@@ -100,11 +101,11 @@ test('both 48 × 128 PNGs and versioned scripts are included offline', () => {
   const html = read('index.html').toString('utf8');
   const sw = read('sw.js').toString('utf8');
   const entries = runInContext(sw + '\nASSETS;', createContext({ self: { addEventListener() {} } }));
-  for (const p of paths) {
+  for (const [i, p] of paths.entries()) {
     const png = read(p);
     assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', p);
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [48, 128], p);
-    assert.ok(entries.includes(p), p);
+    assert.ok(entries.includes(urls[i]), urls[i]);
   }
   for (const pattern of [/src="(\.\/game\.js\?v=[^"]+)"/, /href="(\.\/style\.css\?v=[^"]+)"/]) {
     const url = html.match(pattern)?.[1];
