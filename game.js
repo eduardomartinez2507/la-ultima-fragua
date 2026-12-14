@@ -2965,6 +2965,11 @@ function drawFirePropArt(kind,x,y,s){
  ctx.drawImage(img,frame*spec.cell,0,spec.cell,spec.cell,dx,dy,size,size);
  ctx.restore();return true;
 }
+function drawTorchProp(x,y,s){
+ if(drawFirePropArt('torch',x,y,s))return;
+ pixRect(x-s*.08,y-s*.03,s*.16,s*.46,'#78513c');pixRect(x-s*.16,y-s*.43,s*.34,s*.39,'#e5a456');
+ pixRect(x-s*.05,y-s*.37,s*.12,s*.23,'#fff0b2');
+}
 function drawProp(p,t){let a=worldToScreen(p.x,p.y),s=t*.84,x=Math.round(a.x),y=Math.round(a.y);const dark='#2b272d';
  if(p.siteType){
   if(!vis.has(Math.floor(p.x)+','+Math.floor(p.y))||structureAt(p.x,p.y))return;
@@ -2998,12 +3003,7 @@ function drawProp(p,t){let a=worldToScreen(p.x,p.y),s=t*.84,x=Math.round(a.x),y=
   else if(p.kind==='bones'){pixRect(x-s*.32,y+s*.05,s*.65,s*.10,'#d2c4ad');pixRect(x-s*.18,y-s*.2,s*.38,s*.19,'#e0c8b1');pixRect(x-s*.12,y-s*.15,s*.08,s*.08,'#413343');}
   else if(p.kind==='coal'){pixRect(x-s*.31,y-s*.12,s*.63,s*.36,'#201e2b');pixRect(x-s*.21,y-s*.21,s*.41,s*.19,'#4c3c49');pixRect(x-s*.02,y-s*.16,s*.10,s*.09,'#9d4b53');}
   else if(p.kind==='webdecor'){drawSilkMesh(x-s*.5,y-s*.5,s,false,Math.floor(hashInt(p.x,p.y,277)*4));}
-  else if(p.kind==='lamp'){
-   if(drawFirePropArt('torch',x,y-s*.08,s*.86))return;
-   pixRect(x-s*.12,y-s*.16,s*.24,s*.45,'#78513c');
-   pixRect(x-s*.16,y-s*.44,s*.33,s*.31,'#d37335');
-   pixRect(x-s*.05,y-s*.37,s*.12,s*.20,'#ffd58b');
-  }
+  else if(p.kind==='lamp'){drawTorchProp(x,y,s);}
   return;
  }
  if(p.kind==='supplycache'){
@@ -3233,11 +3233,7 @@ function drawProp(p,t){let a=worldToScreen(p.x,p.y),s=t*.84,x=Math.round(a.x),y=
   for(let j=0;j<4;j++)pixRect(x-s*.35+j*s*.22,y-s*.04,s*.02,s*.52,'rgba(0,0,0,.22)');
   pixRect(x-s*.49,y+s*.18,s*.98,s*.04,'rgba(255,235,190,.12)');return;
  }
- if(p.kind==='torch'){
-  if(drawFirePropArt('torch',x,y,s))return;
-  pixRect(x-s*.08,y-s*.03,s*.16,s*.46,'#78513c');pixRect(x-s*.16,y-s*.43,s*.34,s*.39,'#e5a456');
-  pixRect(x-s*.05,y-s*.37,s*.12,s*.23,'#fff0b2');return;
- }
+ if(p.kind==='torch'){drawTorchProp(x,y,s);return;}
  if(p.kind==='campfire'){drawProp({...p,kind:'fire'},t);return;}
  if(p.kind==='chest'){
    pixRect(x-s*.46,y+s*.15,s*.92,s*.23,'rgba(0,0,0,.4)');

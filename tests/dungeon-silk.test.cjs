@@ -51,30 +51,52 @@ test('map lamps give weak warm light, are cached, and do not shine through walls
   assert.equal(result('lightSources.length'), 0);
 });
 
-test('map torches reuse the original atlas while old saves and fallback keep the same prop kind', () => {
+test('fixed and placed torches draw the same original seven frames with the same size and anchor', () => {
   const images = [], draws = [];
+  let smooth = true;
   const ctx = {
-    imageSmoothingEnabled: true,
-    save() {}, restore() {},
-    drawImage: (...args) => draws.push(args)
+    get imageSmoothingEnabled(){ return smooth; },
+    set imageSmoothingEnabled(value){ smooth = value; },
+    save() { draws.push(['save']); },
+    restore() { draws.push(['restore']); smooth = true; },
+    drawImage: (...args) => draws.push(['image', smooth, ...args])
   };
   const vm = createContext({
     ctx,
-    blink: .35,
+    blink: 0,
     Image: class { constructor() { images.push(this); } },
     worldToScreen: (x, y) => ({ x, y }),
-    pixRect: (...args) => draws.push(args)
+    isWallStructure: () => false,
+    pixRect: (...args) => draws.push(['fallback', ...args])
   });
   runInContext(extract('// Atlas decorativos.', 'function drawPlayer('), vm);
+  const map = '{kind:"lamp",decorative:true,x:143.5,y:-3.5}';
+  const placed = '{kind:"torch",x:143.5,y:-3.5}';
+  const render = (model, frame, size) => {
+    draws.length = 0;
+    runInContext(`blink=${frame / 10 + .05}; drawProp(${model},${size});`, vm);
+    return draws.slice();
+  };
+  assert.equal(images[0].src, './assets/props/antorcha-v2.png');
   Object.assign(images[0], { complete: true, naturalWidth: 224, naturalHeight: 32 });
-  runInContext('drawProp({kind:"lamp",decorative:true,x:143.5,y:-3.5},100)', vm);
-  assert.deepEqual(draws[0].slice(0, 5), [images[0], 96, 0, 32, 32]);
-  assert.ok(draws[0][7] < 77, 'map torch is visually smaller than player torch');
-  draws.splice(0);
-  images[0].complete = false;
-  runInContext('drawProp({kind:"lamp",decorative:true,x:143.5,y:-3.5},100)', vm);
-  assert.equal(draws.length, 3);
-  assert.ok(draws.every(call => typeof call[0] === 'number'));
+  for (const size of [32, 43.5, 64, 100]) {
+    for (let frame=0; frame<7; frame++) {
+      const fixed=render(map, frame, size);
+      assert.deepEqual(fixed, render(placed, frame, size));
+      assert.deepEqual(fixed[1].slice(0,7), ['image', false, images[0], frame*32, 0, 32, 32]);
+      assert.equal(fixed[1][9], fixed[1][10]);
+    }
+  }
+  for (const state of [
+    { complete: false, naturalWidth: 224 },
+    { complete: true, naturalWidth: 225 }
+  ]) {
+    Object.assign(images[0], state);
+    const fallback=render(map, 3, 43.5);
+    assert.equal(fallback.length, 3);
+    assert.ok(fallback.every(call => call[0] === 'fallback'));
+    assert.deepEqual(fallback, render(placed, 3, 43.5));
+  }
 });
 
 test('cuttable web and decorative silk have distinct silhouettes confined to their tile', () => {
