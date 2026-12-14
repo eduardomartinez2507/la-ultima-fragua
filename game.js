@@ -1496,7 +1496,7 @@ function sceneSteps(type){
  ];
  return[
   {img:'widow',title:'EL SILENCIO DESPUÉS DEL NIDO',text:'La Viuda cae y sus patas dejan de sacudir las vigas. Una inscripción antigua emerge de las telarañas.'},
-  {img:'ruin',title:'LO QUE GUARDABA LA SEDA',text:'La araña no era el origen del mal. Huía de un poder mucho más profundo. El Sello del Primer Fuego aguarda detrás del nido.'}
+  {img:'seda-secreta',title:'LO QUE GUARDABA LA SEDA',text:'La araña no era el origen del mal. Huía de un poder mucho más profundo. El Sello del Primer Fuego aguarda detrás del nido.'}
  ];
 }
 function openStory39(type,replay=false){
