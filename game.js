@@ -1486,9 +1486,9 @@ function openDungeonChest(p){
 function readForeman(note='foreman'){const wasNew=learnLore(note);if(wasNew){gain('pocionprecision',1);toast('Encontraste la última página del capataz y una poción.',2300);}showModal('journal');}
 function sceneSteps(type){
  if(type==='prologue')return[
-  {img:'forge',title:'EL ÚLTIMO LLAMADO',text:'Durante siglos, el fuego de Khaz’dûn dio luz a los clanes que vivían bajo la montaña.'},
-  {img:'ruin',title:'LA NOCHE EN QUE CALLARON LAS FORJAS',text:'Una noche, las máquinas se detuvieron. Las galerías quedaron vacías y los guardianes olvidaron sus juramentos.'},
-  {img:'return',title:'UN NOMBRE EN LA OSCURIDAD',text:'Eres el último heredero de un clan olvidado. Regresas para encontrar la Última Fragua y descubrir qué apagó su fuego.'}
+  {img:'prologo-ultimo-llamado',title:'EL ÚLTIMO LLAMADO',text:'Durante siglos, el fuego de Khaz’dûn dio luz a los clanes que vivían bajo la montaña.'},
+  {img:'prologo-forjas-en-silencio',title:'LA NOCHE EN QUE CALLARON LAS FORJAS',text:'Una noche, las máquinas se detuvieron. Las galerías quedaron vacías y los guardianes olvidaron sus juramentos.'},
+  {img:'prologo-nombre-en-la-oscuridad',title:'UN NOMBRE EN LA OSCURIDAD',text:'Eres el último heredero de un clan olvidado. Regresas para encontrar la Última Fragua y descubrir qué apagó su fuego.'}
  ];
  if(type==='widow')return[
   {img:'widow',title:'CAPÍTULO I · LA GALERÍA SILENCIOSA',text:'Tras los dos juramentos de piedra, un pasillo cubierto de capullos conduce al nido. Los últimos mineros nunca regresaron de esta cámara.'},
