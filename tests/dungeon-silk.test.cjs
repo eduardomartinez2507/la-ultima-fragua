@@ -1,0 +1,117 @@
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const test = require('node:test');
+const { createContext, runInContext } = require('node:vm');
+const game = readFileSync(join(__dirname, '..', 'game.js'), 'utf8');
+
+function extract(start, end) {
+  const a = game.indexOf(start);
+  const b = game.indexOf(end, a + 1);
+  assert.ok(a >= 0 && b > a, start);
+  return game.slice(a, b);
+}
+
+test('map lamps give weak warm light, are cached, and do not shine through walls', () => {
+  const lamps = /lamp:\[\[([^\n]+)\]\]/.exec(game);
+  assert.ok(lamps);
+  const coords = JSON.parse('[[' + lamps[1] + ']]');
+  assert.deepEqual(coords, [[128, 0], [143, -4], [164, 5]]);
+  const vm = createContext({
+    coords,
+    T: { FLOOR: 0 },
+    inWorld: () => true,
+    distance: (x, y, a, b) => Math.hypot(x - a, y - b),
+    isSolidStructure: Boolean,
+    structureAt: () => null
+  });
+  runInContext(extract('function lightSpec(', '// Alpha 3:'), vm);
+  runInContext(extract('function rayClear(', 'function reveal('), vm);
+  runInContext(extract('function dungeonDecoration(', '\n'), vm);
+  runInContext(`
+    let lightDirty=true,lightLayer=-1,layer=1,staticLights,staticLightTints,lightSources,lookups=0,tiles=0;
+    const player={x:0,y:0},structures=new Map();
+    const markFog=()=>{ throw Error('Distant light may not record exploration'); };
+    const propsFor=l=>{lookups++;return l===1?coords.map(([x,y])=>dungeonDecoration('lamp',x,y)):[];};
+    const tileAt=(x,y)=>{tiles++;return Math.floor(x)===144&&y<1?1:0;};
+  `, vm);
+  const result = code => JSON.parse(runInContext('JSON.stringify(' + code + ')', vm));
+  runInContext('refreshStaticLighting()', vm);
+  assert.equal(result('staticLights.get("143,-4")'), .68);
+  assert.equal(result('staticLightTints.get("143,-4")'), 'warm');
+  assert.ok(result('staticLights.get("141,-4")') > .39);
+  assert.equal(result('staticLights.get("145,-4")||0'), 0);
+  assert.equal(result('lightSources.length'), 3);
+  assert.equal(result('lightSpec("dungeoncheckpoint")'), null);
+  assert.deepEqual(result('lightSpec("torch")'), { radius: 6.2, power: 1, tint: 'warm' });
+  assert.ok(result('tiles') < 5000, 'refresh work remains bounded');
+  runInContext('refreshStaticLighting()', vm);
+  assert.equal(result('lookups'), 1);
+  runInContext('layer=2;refreshStaticLighting()', vm);
+  assert.equal(result('lightSources.length'), 0);
+});
+
+test('map torches reuse the original atlas while old saves and fallback keep the same prop kind', () => {
+  const images = [], draws = [];
+  const ctx = {
+    imageSmoothingEnabled: true,
+    save() {}, restore() {},
+    drawImage: (...args) => draws.push(args)
+  };
+  const vm = createContext({
+    ctx,
+    blink: .35,
+    Image: class { constructor() { images.push(this); } },
+    worldToScreen: (x, y) => ({ x, y }),
+    pixRect: (...args) => draws.push(args)
+  });
+  runInContext(extract('// Atlas decorativos.', 'function drawPlayer('), vm);
+  Object.assign(images[0], { complete: true, naturalWidth: 224, naturalHeight: 32 });
+  runInContext('drawProp({kind:"lamp",decorative:true,x:143.5,y:-3.5},100)', vm);
+  assert.deepEqual(draws[0].slice(0, 5), [images[0], 96, 0, 32, 32]);
+  assert.ok(draws[0][7] < 77, 'map torch is visually smaller than player torch');
+  draws.splice(0);
+  images[0].complete = false;
+  runInContext('drawProp({kind:"lamp",decorative:true,x:143.5,y:-3.5},100)', vm);
+  assert.equal(draws.length, 3);
+  assert.ok(draws.every(call => typeof call[0] === 'number'));
+});
+
+test('cuttable web and decorative silk have distinct silhouettes confined to their tile', () => {
+  const paths = [];
+  const method = name => (...args) => paths.push([name, ...args]);
+  const ctx = Object.fromEntries(['save','restore','beginPath','moveTo','lineTo','quadraticCurveTo','stroke'].map(n => [n, method(n)]));
+  const vm = createContext({ ctx, hashInt: () => .38, worldToScreen: (x,y) => ({x,y}) });
+  runInContext(extract('function drawSilkMesh(', 'function drawCreature('), vm);
+  runInContext('drawWeb(Object.freeze({x:0,y:0,hp:2,layer:1,owner:"dungeon"}),48)', vm);
+  const active = paths.splice(0);
+  runInContext('drawSilkMesh(0,0,48,false,1)', vm);
+  assert.equal(active.filter(c => c[0] === 'quadraticCurveTo').length, 24);
+  assert.equal(paths.filter(c => c[0] === 'quadraticCurveTo').length, 12);
+  for (const records of [active, paths]) {
+    assert.equal(records.at(0)[0], 'save');
+    assert.equal(records.at(-1)[0], 'restore');
+    for (const [method, ...coords] of records) {
+      assert.ok(coords.every(n => n >= 0 && n <= 48), method);
+    }
+  }
+});
+
+test('background silk is sparse, curved and local to Seda and Nido', () => {
+  const operations = [];
+  const record = label => (...v) => operations.push([label, ...v]);
+  const ctx = Object.fromEntries(['fillRect','beginPath','moveTo','lineTo','quadraticCurveTo','stroke'].map(n=>[n,record(n)]));
+  const vm = createContext({
+    ctx, layer:1, LEVELS: [{}, { floor:'#000' }],
+    inDungeon: () => true, distance: () => 20
+  });
+  runInContext('let id="nido", q=.5; const hashInt=()=>q,dungeonRoom=()=>({id});', vm);
+  runInContext(extract('function drawGround(', 'function drawWall('), vm);
+  for (const [room, q, expected] of [['seda',.5,0],['nido',.72,0],['seda',.8,1],['nido',.95,2],['despacho',.95,0]]) {
+    operations.splice(0);
+    runInContext('id='+JSON.stringify(room)+';q='+q+';drawGround(1,0,0,0,48);', vm);
+    assert.equal(operations.filter(o=>o[0]==='quadraticCurveTo').length, expected);
+    assert.ok(!operations.some(o=>o[0]==='lineTo'));
+    if (room==='nido' && q>.91) assert.ok(operations.some(o=>o[0]==='fillRect' && o[1]===48*.4 && o[2]===48*.34));
+  }
+});
