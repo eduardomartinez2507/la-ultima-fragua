@@ -103,7 +103,7 @@ test('background silk is sparse, curved and local to Seda and Nido', () => {
   const ctx = Object.fromEntries(['fillRect','beginPath','moveTo','lineTo','quadraticCurveTo','stroke'].map(n=>[n,record(n)]));
   const vm = createContext({
     ctx, layer:1, LEVELS: [{}, { floor:'#000' }],
-    inDungeon: () => true, distance: () => 20
+    inDungeon: () => true, dungeonLocal: (x,y) => ({x,y}), distance: () => 20
   });
   runInContext('let id="nido", q=.5; const hashInt=()=>q,dungeonRoom=()=>({id});', vm);
   runInContext(extract('function drawGround(', 'function drawWall('), vm);
@@ -113,5 +113,47 @@ test('background silk is sparse, curved and local to Seda and Nido', () => {
     assert.equal(operations.filter(o=>o[0]==='quadraticCurveTo').length, expected);
     assert.ok(!operations.some(o=>o[0]==='lineTo'));
     if (room==='nido' && q>.91) assert.ok(operations.some(o=>o[0]==='fillRect' && o[1]===48*.4 && o[2]===48*.34));
+  }
+});
+
+test('Seda and Nido silk follows shifted and reflected layouts without moving other décor', () => {
+  const strokes=[], specks=[];
+  const ctx={
+    fillRect(...args) { if(this.fillStyle==='#6c5273') specks.push(args); },
+    beginPath(){}, moveTo(){}, stroke(){},
+    quadraticCurveTo(...args){ strokes.push([this.strokeStyle,...args]); }
+  };
+  const vm=createContext({ctx,layer:1,LEVELS:[{}, {floor:'#000'}],distance:()=>20});
+  runInContext(`
+    const seed=57813;
+    let worldLayoutVersion=0,anchor={x:97,y:-94,sign:1};
+    const worldLayout=()=>({dungeon:anchor});
+  `,vm);
+  runInContext(extract('const hashInt=', '\n'),vm);
+  runInContext(extract('function dungeonPoint(', 'function downPoint('),vm);
+  runInContext(extract('const DUNGEON_ROOMS=', 'function dungeonSealsReady('),vm);
+  runInContext(extract('function inDungeon(', '\n'),vm);
+  runInContext(extract('function drawGround(', 'function drawWall('),vm);
+  const render=(localX,localY)=>{
+    strokes.length=specks.length=0;
+    runInContext(`{
+      const p=dungeonPoint(${localX},${localY});
+      drawGround(p.x,p.y,0,0,48);
+    }`,vm);
+    return JSON.stringify([strokes,specks]);
+  };
+  for(const [minX,maxX,minY,maxY] of [[85,101,-14,-1],[141,165,-13,13],[63,78,2,14]]){
+    let occupied=0;
+    for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++){
+      runInContext('worldLayoutVersion=0',vm);
+      const old=render(x,y);
+      if(old!=='[[],[]]')occupied++;
+      runInContext('worldLayoutVersion=1;anchor={x:97,y:-94,sign:1}',vm);
+      assert.equal(render(x,y),old,`translated silk ${x},${y}`);
+      runInContext('anchor={x:97,y:-94,sign:-1}',vm);
+      assert.equal(render(x,y),old,`reflected silk ${x},${y}`);
+    }
+    if(minX===63)assert.equal(occupied,0);
+    else assert.ok(occupied>(maxX-minX+1)*(maxY-minY+1)*.20);
   }
 });

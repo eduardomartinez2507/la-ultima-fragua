@@ -3312,18 +3312,21 @@ function drawGround(x,y,sx,sy,t){const biome=LEVELS[layer],q=hashInt(x,y,12),roo
   if(room?.id==='entrada'){if(y===0||y===2){ctx.fillStyle='#97877b';ctx.fillRect(sx,sy+t*.33,t,Math.max(2,t*.07));ctx.fillRect(sx,sy+t*.70,t,Math.max(2,t*.07));}if(x%2===0){ctx.fillStyle='#765445';ctx.fillRect(sx+t*.25,sy+t*.17,t*.11,t*.72);}}
   if(room?.id==='derrumbe'){if(q>.55){ctx.fillStyle='#785c57';ctx.fillRect(sx+t*.16,sy+t*.46,t*.32,t*.14);ctx.fillStyle='#2c252c';ctx.fillRect(sx+t*.49,sy+t*.36,t*.13,t*.38);}}
   if(room?.id==='despacho'){ctx.fillStyle='rgba(183,125,73,.17)';ctx.fillRect(sx+t*.08,sy+t*.08,t*.77,t*.76);if(x%3===0){ctx.fillStyle='#6c5549';ctx.fillRect(sx,sy+t*.45,t,Math.max(2,t*.055));}}
-  if(room?.id==='seda'||room?.id==='nido'){
-   if(q>.72){
-    ctx.strokeStyle=room.id==='nido'?'rgba(166,157,189,.22)':'rgba(146,159,188,.20)';
+  // Silk follows the dungeon layout, not the global tile coordinates.
+  const silk=dungeonLocal(x,y),silkRoom=dungeonRoom(silk.x,silk.y);
+  if(silkRoom?.id==='seda'||silkRoom?.id==='nido'){
+   const silkHash=hashInt(silk.x,silk.y,12);
+   if(silkHash>.72){
+    ctx.strokeStyle=silkRoom.id==='nido'?'rgba(166,157,189,.22)':'rgba(146,159,188,.20)';
     ctx.lineWidth=Math.max(.75,t*.020);
-    const right=(x+y)%2===0,t0=right?.12:.88,t1=1-t0;
+    const right=(silk.x+silk.y)%2===0,t0=right?.12:.88,t1=1-t0;
     ctx.beginPath();
     ctx.moveTo(sx+t*t0,sy+t*.26);
     ctx.quadraticCurveTo(sx+t*.49,sy+t*.77,sx+t*t1,sy+t*.53);
-    if(q>.90){ctx.moveTo(sx+t*t0,sy+t*.35);ctx.quadraticCurveTo(sx+t*.46,sy+t*.83,sx+t*t1,sy+t*.53);}
+    if(silkHash>.90){ctx.moveTo(sx+t*t0,sy+t*.35);ctx.quadraticCurveTo(sx+t*.46,sy+t*.83,sx+t*t1,sy+t*.53);}
     ctx.stroke();
    }
-   if(q>.91){ctx.fillStyle='#6c5273';ctx.fillRect(sx+t*.4,sy+t*.34,t*.21,t*.10);}
+   if(silkHash>.91){ctx.fillStyle='#6c5273';ctx.fillRect(sx+t*.4,sy+t*.34,t*.21,t*.10);}
   }
   if(room?.id==='nido'&&distance(x+.5,y+.5,155.5,-.5)<8){ctx.fillStyle='rgba(114,46,87,.27)';ctx.fillRect(sx,sy,t+1,t+1);if(q>.72){ctx.fillStyle='#6e405e';ctx.fillRect(sx+t*.12,sy+t*.18,t*.34,t*.09);}}
   if(room?.id==='santuario'&&q>.63){ctx.fillStyle='rgba(117,117,200,.28)';ctx.fillRect(sx+t*.33,sy+t*.31,t*.25,t*.10);}
