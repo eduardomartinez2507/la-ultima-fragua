@@ -264,22 +264,27 @@ function qaBackupControls(){
  <div class="panel-actions"><button type="button" data-qa-act="backup">EXPORTAR RESPALDO</button></div>
  <p class="panel-text"><label><input type="checkbox" id="qa-backup-confirm" ${qaBackupPlayer!==player?'disabled':''} ${unlocked?'checked':''}> Confirmo que guardé el respaldo de esta partida</label></p>`;
 }
+function qaEncounterList(rank,excludeId=null){
+ const entries=ENCOUNTER_CATALOG.filter(entry=>entry.rank===rank&&entry.id!==excludeId);
+ if(!entries.length)return '';
+ return `<ul class="panel-text">${entries.map(entry=>`<li>Estrato ${entry.layer} · ${entry.name} · ${entry.status==='implemented'?'Implementado, llegada QA sin validar':'Pendiente'}</li>`).join('')}</ul>`;
+}
 function qaPanel(){
  const groups=`<p class="panel-text"><label>Destinos <select id="qa-group">${Object.entries(QA_DESTINATION_GROUPS).map(([id,label])=>
   `<option value="${id}" ${qaDestinationGroup===id?'selected':''}>${label}</option>`).join('')}</select></label></p>`;
  if(['entrances','miniboss'].includes(qaDestinationGroup)){
   const chamber=qaDestinationGroup==='miniboss';
   const available=qaTravelTarget()&&qaBackupPlayer===player&&qaBackupConfirmed;
+  const otherMinibosses=chamber?qaEncounterList('miniboss','viuda-de-carbon'):'';
   return `${groups}${qaBackupControls()}
    <p class="panel-text"><strong>${chamber?'Cámara de la Viuda de Carbón':'Galería Silenciosa · Viuda de Carbón'}</strong><br>Estrato 1 · ${chamber?'Llegada dentro del nido. Para iniciar el combate con Mano siguen haciendo falta los sellos y la espada.':'Llegada junto a la entrada. Desde allí, explora la galería siguiendo sus accesos normales.'}</p>
    <p class="panel-text" role="status">${qaMessage}</p>
-   <div class="panel-actions"><button type="button" data-qa-act="travel" ${available?'':'disabled'}>${chamber?'IR A LA CÁMARA':'IR A LA ENTRADA'}</button><button type="button" data-a="resume">VOLVER</button></div>`;
+   <div class="panel-actions"><button type="button" data-qa-act="travel" ${available?'':'disabled'}>${chamber?'IR A LA CÁMARA':'IR A LA ENTRADA'}</button><button type="button" data-a="resume">VOLVER</button></div>
+   ${otherMinibosses?`<p class="panel-text"><strong>Otros minibosses del catálogo</strong></p>${otherMinibosses}`:''}`;
  }
  if(qaDestinationGroup!=='sites'){
-  const encounters=ENCOUNTER_CATALOG.filter(entry=>entry.rank===qaDestinationGroup);
-  const list=encounters.map(entry=>`<li>Estrato ${entry.layer} · ${entry.name} · ${entry.status==='implemented'?'Implementado, llegada QA sin validar':'Pendiente'}</li>`).join('');
   return `${groups}<p class="panel-text">Aún no hay llegadas QA verificadas para esta categoría.</p>
-   ${list?`<ul class="panel-text">${list}</ul>`:''}<div class="panel-actions"><button type="button" data-a="resume">VOLVER</button></div>`;
+   ${qaEncounterList(qaDestinationGroup)}<div class="panel-actions"><button type="button" data-a="resume">VOLVER</button></div>`;
  }
  const site=qaSelectedSite(),state=siteProgress.get(site?.id);
  const unlocked=qaBackupPlayer===player&&qaBackupConfirmed;
