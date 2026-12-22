@@ -1072,3 +1072,9 @@
 @media(max-height:450px) and (orientation:landscape){.rune-panel{padding:7px;gap:5px}.rune-target{min-height:31px}.rune-targets{grid-template-columns:repeat(7,minmax(0,1fr))}.rune-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.rune-choice-art{width:25px;height:25px;flex-basis:25px}.inventory-disposal{padding:6px;gap:5px}.dispose-actions{grid-template-columns:repeat(4,minmax(0,1fr))}.dispose-actions button{min-height:30px}}
 .rune-open{width:100%;min-height:43px;background:linear-gradient(90deg,#453943,#292e3d);border:1px solid #d1a066;border-radius:5px;color:#f5d39c;font-weight:900;font-size:11px;letter-spacing:.4px;margin:6px 0;text-align:center}
 .panel-card:has(.rune-panel){width:min(720px,97vw)}
+
+/* MYRKFALL menu artwork: preserve the native photo ratio in every layout. */
+.menu-card h1.myrkfall-title{display:grid;justify-items:center;gap:8px;width:100%;font-size:clamp(22px,5vw,38px);line-height:1.08}
+.myrkfall-title .myrkfall-logo{display:block;width:min(100%,440px);height:auto;max-height:32vh;object-fit:contain;filter:drop-shadow(0 7px 20px #07090dbf)}
+.myrkfall-subtitle{color:#f6dfb8}
+@media(max-height:520px) and (orientation:landscape){.menu-card h1.myrkfall-title{font-size:clamp(19px,4.4vw,30px);gap:5px}.myrkfall-title .myrkfall-logo{max-height:35vh}}
